@@ -82,3 +82,45 @@ Please report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Expected pipeline checks
+
+Use the separate `pr-pipeline-checks.yml` workflow to show whether independently
+reported checks passed on each pull request's latest head commit. Configure the
+exact check names shown by GitHub, including hosted tests that run after a preview
+deploys. Failed, pending, missing, skipped, and cancelled checks keep the **Do not
+merge** warning active. The architecture review and the pipeline report run
+independently.
+
+Call the workflow in the repository that owns the checks. A scheduled refresh
+also covers external checks that finish after GitHub Actions publishes a result.
+
+```yaml
+name: Expected pipeline checks
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+  pull-requests: write
+
+jobs:
+  report:
+    uses: devonte-amos-apps/pr-intelligence/.github/workflows/pr-pipeline-checks.yml@v1
+    with:
+      expected-checks: |
+        lint-and-build
+        unit-tests
+        e2e-smoke
+        Vercel - API Sandbox E2E (preview)
+```
+
+This workflow checks out the trusted PR Intelligence release, never the pull
+request's code. The report communicates merge readiness. Configure those same
+checks as required in GitHub's branch rules if GitHub should enforce the merge block.
