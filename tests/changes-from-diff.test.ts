@@ -185,20 +185,25 @@ describe("stale pin follow-ups", () => {
 })
 
 describe("renderGateLead from a derived change list", () => {
-  it("renders the drip #84 example with symbol and file fallbacks", () => {
+  it("renders change categories without copying identifiers, paths, or descriptions", () => {
     const changes = deriveChangesFromDiff({ changedFiles, diff: drip84Diff, review })
-    const text = renderGateLead(review, changes).join("\n")
-    expect(text).toContain("### Summary")
+    const text = renderChangeList(changes).join("\n")
     expect(text).toContain("### What this PR changes")
-    expect(text).toContain("`lowestBalanceFrom` in `lib/maths.ts`")
-    expect(text).toContain("`applyWithdraw` in `lib/maths.ts`")
-    expect(text).toContain("**Tests:** `tests/gaps.test.ts`")
-    expect(text).toContain("**Removed:** None")
-    expect(text).toContain("lowestBalanceFrom was added")
-    expect(text).toContain("The applyWithdraw function in lib/maths.ts was updated to use the new lowestBalanceFrom function, adding a check to reject withdrawals that would lead to a negative balance on their date or any subsequent date until the next manual balance update.")
-    expect(text).not.toContain("…")
-    expect(text).not.toMatch(/\*\*Refactored:\*\*.*`tests\/gaps\.test\.ts`/)
-    expect(text).not.toContain("runningBalancesUntilNextSet")
-    expect(text).not.toContain("applyTopUp")
+    expect(text).toContain("Adds new code or supporting material.")
+    expect(text).toContain("Updates existing code or supporting material.")
+    expect(text).toContain("Adds or updates automated tests.")
+    expect(text).toContain("See the pull request description")
+    expect(text).not.toMatch(/lowestBalanceFrom|applyWithdraw|lib\/maths|tests\/gaps|manual balance update/)
+  })
+
+  it("keeps a human-readable overview available without model output", () => {
+    const text = renderGateLead({ unavailable: true }, {
+      kind: "files",
+      removed: [{ path: "internal/private-records.json", description: "Sample customer data" }],
+      renamed: [{ from: "internal/before", path: "internal/after" }],
+    }).join("\n")
+    expect(text).toContain("Removes existing code or supporting material.")
+    expect(text).toContain("Moves or renames existing material.")
+    expect(text).not.toMatch(/internal\/|private-records|customer data/)
   })
 })

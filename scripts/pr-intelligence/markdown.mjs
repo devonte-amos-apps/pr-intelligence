@@ -73,10 +73,6 @@ export function completeProse(value, maxCharacters = 500) {
   return sentence.length <= hardCap ? sentence : "";
 }
 
-export function completeProseCell(value, maxCharacters = 500) {
-  return completeProse(value, maxCharacters).replaceAll("|", "\\|");
-}
-
 export function areaStatus(status, { failOnAreaFail = true } = {}) {
   if (status === "fail" && failOnAreaFail !== false) return "❌ Fail (blocks gate)";
   return {

@@ -275,7 +275,7 @@ In architectureNotes, mention any relevant architecture-rule observations that a
 
 Your primary job:
 - Describe what was added, refactored, or removed
-- Explain the intent and behaviour change
+- In summary, describe the change in plain language from the reader's perspective. Omit implementation identifiers, file paths, code snippets, records, sample data, and configuration values.
 - Assess correctness and residual risk of THIS diff
 - Rate risk as the residual risk remaining after the change. A correct fix to important code with tests is not HIGH just because the area is important.
 
