@@ -11,7 +11,7 @@ it("flags a failed preview check even when the main CI jobs passed", () => {
     { name: preview, status: "completed", conclusion: "failure", details_url: log },
   ]);
   const report = renderPipelineChecks(rows);
-  expect(report).toContain("**Do not merge.**");
+  expect(report).toContain("**Fail with warning.**");
   expect(report).toContain(`[${preview}](${log}) | Failed`);
   expect(report).toContain("e2e-smoke | Passed");
 });
@@ -67,6 +67,6 @@ it("keeps the existing warning on an unreadable pipeline and updates it in place
   expect(warning).toHaveBeenCalledOnce();
   expect(updateComment).toHaveBeenCalledWith(expect.objectContaining({
     comment_id: 42,
-    body: expect.stringContaining("**Do not merge.**"),
+    body: expect.stringContaining("**Fail with warning.**"),
   }));
 });

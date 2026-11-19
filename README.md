@@ -88,8 +88,8 @@ MIT. See [LICENSE](LICENSE).
 Use the separate `pr-pipeline-checks.yml` workflow to show whether independently
 reported checks passed on each pull request's latest head commit. Configure the
 exact check names shown by GitHub, including hosted tests that run after a preview
-deploys. Failed, pending, missing, skipped, and cancelled checks keep the **Do not
-merge** warning active. The architecture review and the pipeline report run
+deploys. Failed, pending, missing, skipped, and cancelled checks keep the **Fail with
+warning** status active. The architecture review and the pipeline report run
 independently.
 
 Call the workflow in the repository that owns the checks. A scheduled refresh

@@ -56,7 +56,7 @@ export function renderPipelineChecks(rows) {
   const passed = rows.filter((row) => row.passed).length;
   const lead = passed === rows.length
     ? "All expected pipeline checks passed on the latest commit."
-    : "**Do not merge.** Wait for every expected pipeline check to pass on the latest commit.";
+    : "**Fail with warning.** One or more expected pipeline checks have yet to pass on the latest commit.";
   return [
     "## Expected pipeline checks",
     "",
@@ -85,7 +85,7 @@ export async function reportPipelineChecks({ github, owner, repo, number, expect
     report = renderPipelineChecks(evaluatePipelineChecks(expected, runs, status));
   } catch {
     warning("Unable to load pipeline checks.");
-    report = "## Expected pipeline checks\n\n**Do not merge.** The expected pipeline checks could not be verified.";
+    report = "## Expected pipeline checks\n\n**Fail with warning.** The expected pipeline checks could not be verified.";
   }
 
   const marker = "<!-- pr-intelligence-pipeline -->";
