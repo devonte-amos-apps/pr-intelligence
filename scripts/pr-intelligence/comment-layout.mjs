@@ -256,7 +256,9 @@ export function renderChangeList(changes) {
 export function renderGateComment(result, { metadata, upgradeTable } = {}) {
   const review = result.review;
   const meta = metadata || review?.metadata || {};
-  const lines = [`## PR intelligence gate: ${result.passed ? "✅ passed" : "❌ failed"}`, ""];
+  let status = "❌ failed";
+  if (result.passed) status = result.warnings?.length ? "🟠 passed with warning" : "✅ passed";
+  const lines = [`## PR intelligence gate: ${status}`, ""];
   lines.push(...renderGateLead(review, result.derivedChanges));
   lines.push("| Check | Type | Outcome | Failure Trigger |", "| --- | --- | --- | --- |");
   for (const row of buildCheckRows(result)) {

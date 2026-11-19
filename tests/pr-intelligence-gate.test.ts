@@ -300,7 +300,7 @@ describe("evaluateGate tightened matrix", () => {
     expect(fail.passed).toBe(false)
     expect(renderGateSummary(fail)).toMatch(/Fail \(1: zod \^3\.0\.0 → \^4\.0\.0\)/)
     const warn = renderGateSummary(evaluateGate({ ...base, ...pk, failOnMajors: false }))
-    expect(warn).toMatch(/✅ passed/)
+    expect(warn).toMatch(/🟠 passed with warning/)
     expect(warn).toMatch(/fail-on-majors is off/)
   })
 })
@@ -423,6 +423,16 @@ describe("renderGateSummary layout", () => {
     expect(text.split("### What this PR changes").length - 1).toBe(1)
     expect(text.slice(breakdown)).not.toContain("### What this PR changes")
   })
+})
+
+it("uses amber for a passing gate with warnings and red when the gate failed", () => {
+  const passing = evaluateGate(base)
+  expect(passing.passed).toBe(true)
+  const warning = "A pipeline advisory needs review."
+  const warned = { ...passing, warnings: [warning] }
+  expect(renderGateSummary(warned)).toMatch(/^## PR intelligence gate: 🟠 passed with warning/m)
+  expect(renderGateSummary(warned)).toContain(warning)
+  expect(renderGateSummary({ ...warned, passed: false })).toMatch(/^## PR intelligence gate: ❌ failed/m)
 })
 
 describe("suggestRelease and severity status", () => {
