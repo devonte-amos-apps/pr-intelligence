@@ -300,7 +300,7 @@ describe("evaluateGate tightened matrix", () => {
     expect(fail.passed).toBe(false)
     expect(renderGateSummary(fail)).toMatch(/Fail \(1: zod \^3\.0\.0 → \^4\.0\.0\)/)
     const warn = renderGateSummary(evaluateGate({ ...base, ...pk, failOnMajors: false }))
-    expect(warn).toMatch(/✅ passed/)
+    expect(warn).toMatch(/🟠 passed with warning/)
     expect(warn).toMatch(/fail-on-majors is off/)
   })
 })
@@ -390,13 +390,10 @@ describe("renderGateSummary layout", () => {
     expect(breakdown).toBeGreaterThan(table)
     expect(text.split("### What this PR changes").length - 1).toBe(1)
     expect(text.slice(breakdown)).not.toContain("### What this PR changes")
-    expect(text).toContain("`lowestBalanceFrom` in `lib/maths.ts`")
-    expect(text).toContain("lowestBalanceFrom and invariant tests.")
-    expect(text).toContain("`applyWithdraw` in `lib/maths.ts`")
-    expect(text).toContain("applyWithdraw now checks the historical low.")
-    expect(text).toContain("**Tests:** `tests/gaps.test.ts`")
-    expect(text).not.toMatch(/\*\*Refactored:\*\*.*`tests\/gaps\.test\.ts`/)
-    expect(text).toContain("**Removed:** None")
+    const overview = text.slice(what, table)
+    expect(overview).toContain("Updates existing code or supporting material.")
+    expect(overview).toContain("Adds or updates automated tests.")
+    expect(overview).not.toMatch(/lowestBalanceFrom|applyWithdraw|lib\/maths|tests\/gaps/)
     expect(renderApprovalComment(evaluateGate({ ...base, ...withDrip84Diff, riskText: JSON.stringify(review) }))).toBe(
       "✅ PR intelligence: approved — severity clear, release: patch",
     )
@@ -426,35 +423,16 @@ describe("renderGateSummary layout", () => {
     expect(text.split("### What this PR changes").length - 1).toBe(1)
     expect(text.slice(breakdown)).not.toContain("### What this PR changes")
   })
+})
 
-  it("keeps long Added and Refactored lines intact through a sentence boundary", () => {
-    const added = "A new function lowestBalanceFrom was added to lib/maths.ts to calculate the lowest running balance from a given date until the next manual balance update. New unit tests for back-dated withdrawals and ARCH-004 invariants were added to tests/gaps.test.ts."
-    const refactored = "The applyWithdraw function in lib/maths.ts was updated to use the new lowestBalanceFrom function, adding a check to reject withdrawals that would lead to a negative balance on their date or any subsequent date until the next manual balance update."
-    const text = renderGateSummary(evaluateGate({
-      ...base,
-      ...withDrip84Diff,
-      riskText: JSON.stringify({
-        risk: "low",
-        summary: "This PR introduces a new lowestBalanceFrom function to lib/maths.ts and integrates it into applyWithdraw to prevent back-dated withdrawals from causing negative balances at any point in the account's history up to the next manual balance update. New tests validate this behavior.",
-        changes: { added, refactored, removed: "None" },
-        areas: [],
-        findings: [],
-        dependencies: [],
-        followUps: [],
-      }),
-    }))
-    expect(text).toContain("### Summary")
-    expect(text).toContain("New tests validate this behavior.")
-    expect(text).toContain("`lowestBalanceFrom` in `lib/maths.ts`")
-    expect(text).toContain("A new function lowestBalanceFrom was added to lib/maths.ts to calculate the lowest running balance from a given date until the next manual balance update.")
-    expect(text).toContain("`applyWithdraw` in `lib/maths.ts`")
-    expect(text).toContain(refactored)
-    expect(text).toContain("**Tests:** `tests/gaps.test.ts`")
-    expect(text).not.toContain("…")
-    expect(text).not.toMatch(/added to…/)
-    expect(text).not.toMatch(/next manual b…/)
-    expect(text).not.toMatch(/lead to a…/)
-  })
+it("uses amber for a passing gate with warnings and red when the gate failed", () => {
+  const passing = evaluateGate(base)
+  expect(passing.passed).toBe(true)
+  const warning = "A pipeline advisory needs review."
+  const warned = { ...passing, warnings: [warning] }
+  expect(renderGateSummary(warned)).toMatch(/^## PR intelligence gate: 🟠 passed with warning/m)
+  expect(renderGateSummary(warned)).toContain(warning)
+  expect(renderGateSummary({ ...warned, passed: false })).toMatch(/^## PR intelligence gate: ❌ failed/m)
 })
 
 describe("suggestRelease and severity status", () => {

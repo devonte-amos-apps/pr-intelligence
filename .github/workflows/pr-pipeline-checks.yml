@@ -1,0 +1,64 @@
+name: PR pipeline checks
+
+on:
+  workflow_call:
+    inputs:
+      expected-checks:
+        description: Newline-separated GitHub check names that must pass before merge.
+        required: true
+        type: string
+      pull-request-number:
+        description: Check one pull request. Leave empty or zero to refresh all open pull requests.
+        type: number
+        default: 0
+      tool-ref:
+        description: Keep this ref in step with the version of the reusable workflow.
+        type: string
+        default: v1
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+  pull-requests: write
+
+concurrency:
+  # Keep pending refreshes for different pull requests in separate queues.
+  group: pr-intelligence-pipeline-${{ github.repository }}-${{ inputs.pull-request-number || github.event.pull_request.number || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report expected checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out PR Intelligence
+        uses: actions/checkout@v7
+        with:
+          repository: devonte-amos-apps/pr-intelligence
+          ref: ${{ inputs.tool-ref }}
+          path: tool
+          persist-credentials: false
+
+      - name: Refresh pipeline reports
+        uses: actions/github-script@v9
+        env:
+          EXPECTED_CHECKS: ${{ inputs.expected-checks }}
+          PR_NUMBER: ${{ inputs.pull-request-number }}
+        with:
+          script: |
+            const { pathToFileURL } = require("node:url");
+            const path = require("node:path");
+            const script = pathToFileURL(path.resolve("tool/scripts/pr-intelligence/pipeline-checks.mjs")).href;
+            const { reportPipelineChecks } = await import(script);
+            const expected = [...new Set(process.env.EXPECTED_CHECKS.split(/\r?\n/).map((name) => name.trim()).filter(Boolean))];
+            if (!expected.length) return core.setFailed("Provide at least one expected check.");
+            const { owner, repo } = context.repo;
+            const number = Number(process.env.PR_NUMBER) || context.payload.pull_request?.number;
+            const pulls = number
+              ? [{ number }]
+              : await github.paginate(github.rest.pulls.list, { owner, repo, state: "open", per_page: 100 });
+            for (const pull of pulls) {
+              await reportPipelineChecks({ github, owner, repo, number: pull.number, expected, warning: core.warning });
+            }
