@@ -23,7 +23,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: pr-intelligence-pipeline-${{ github.repository }}
+  # Keep pending refreshes for different pull requests in separate queues.
+  group: pr-intelligence-pipeline-${{ github.repository }}-${{ inputs.pull-request-number || github.event.pull_request.number || 'all' }}
   cancel-in-progress: false
 
 jobs:
